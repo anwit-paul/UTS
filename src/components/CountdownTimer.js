@@ -120,7 +120,15 @@ function RollingSecondsBlock({ currentSecStr, prevSecStr }) {
 export default function CountdownTimer({
   timer = '04:59',
   bookingDate,
+  bookingHour = '00',
+  bookingMinute = '00',
+  onBookingHourChange,
+  highlightBookingHour = false,
   referenceNumber = 'R18011',
+  onReferenceNumberChange,
+  editable = true,
+  highlightReference = false,
+  highlightAccentColor = false,
   accentColor = '#F39C12',
   onColorPress,
 }) {
@@ -138,9 +146,22 @@ export default function CountdownTimer({
 
   const finishReferenceEdit = () => {
     const digits = referenceDraft.replace(/\D/g, '');
-    if (digits) setReferenceDigits(digits);
+    if (digits) {
+      setReferenceDigits(digits);
+      onReferenceNumberChange?.(digits);
+    }
     setIsEditingReference(false);
   };
+
+  useEffect(() => {
+    setReferenceDigits(String(referenceNumber).replace(/\D/g, ''));
+  }, [referenceNumber]);
+
+  useEffect(() => {
+    if (!editable) {
+      setIsEditingReference(false);
+    }
+  }, [editable]);
 
   useEffect(() => {
     const totalDurationMs = (initialSeconds || 300) * 1000;
@@ -183,7 +204,11 @@ export default function CountdownTimer({
       <TouchableOpacity
         activeOpacity={0.8}
         onPress={onColorPress}
-        style={[styles.topSandwichStrip, { backgroundColor: accentColor }]}
+        style={[
+          styles.topSandwichStrip,
+          { backgroundColor: accentColor },
+          highlightAccentColor && styles.highlightedColorField,
+        ]}
       />
 
       {/* Main Counter Card with side rails */}
@@ -223,14 +248,35 @@ export default function CountdownTimer({
           </View>
 
           <Text style={styles.dateLabel}>Ticket Booking Date & Time</Text>
-          <Text style={styles.timestamp}>
-            {bookingDate}
-          </Text>
+          <View style={styles.timestampRow}>
+            <Text style={styles.timestamp}>{bookingDate}</Text>
+            <TextInput
+              accessibilityLabel="Booking time hour"
+              editable={editable}
+              keyboardType="number-pad"
+              maxLength={2}
+              returnKeyType="done"
+              selectTextOnFocus
+              style={[
+                styles.timestamp,
+                styles.bookingHourInput,
+                highlightBookingHour && styles.highlightedReferenceField,
+              ]}
+              value={bookingHour}
+              onChangeText={onBookingHourChange}
+            />
+            <Text style={styles.timestamp}>:{bookingMinute}</Text>
+          </View>
           {isEditingReference ? (
-            <View style={styles.referenceInputRow}>
+            <View
+              style={[
+                styles.referenceInputRow,
+                highlightReference && styles.highlightedReferenceField,
+              ]}>
               <Text style={styles.refNumber}>R</Text>
               <TextInput
                 autoFocus
+                editable={editable}
                 accessibilityLabel="Reference number"
                 keyboardType="number-pad"
                 returnKeyType="done"
@@ -245,7 +291,12 @@ export default function CountdownTimer({
           ) : (
             <TouchableOpacity
               accessibilityRole="button"
+              accessibilityState={{ disabled: !editable }}
               accessibilityLabel={`Reference number R${referenceDigits}. Tap to edit`}
+              disabled={!editable}
+              style={[
+                highlightReference && styles.highlightedReferenceField,
+              ]}
               onPress={() => {
                 setReferenceDraft(referenceDigits);
                 setIsEditingReference(true);
@@ -267,7 +318,14 @@ export default function CountdownTimer({
       </View>
 
       {/* Animated Timer Line beneath counter card (tappable to change color) */}
-      <TouchableOpacity activeOpacity={0.8} onPress={onColorPress} style={[styles.timerTrack, { backgroundColor: '#D1D5DB' }]}>
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={onColorPress}
+        style={[
+          styles.timerTrack,
+          { backgroundColor: '#D1D5DB' },
+          highlightAccentColor && styles.highlightedColorField,
+        ]}>
         <Animated.View
           style={[
             styles.timerBar,
@@ -287,11 +345,15 @@ const styles = StyleSheet.create({
     marginTop: 0,
   },
   topSandwichStrip: {
-    height: 12,
+    height: 15,
     backgroundColor: '#F39C12',
     borderTopLeftRadius: 10,
     borderTopRightRadius: 10,
     width: '100%',
+  },
+  highlightedColorField: {
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
   },
   mainContainer: {
     backgroundColor: '#1E232A',
@@ -442,6 +504,16 @@ const styles = StyleSheet.create({
     marginBottom: 3,
     letterSpacing: 0.5,
   },
+  timestampRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bookingHourInput: {
+    minWidth: 34,
+    padding: 0,
+    textAlign: 'center',
+  },
   refNumber: {
     color: '#ffffff',
     fontSize: 14,
@@ -450,6 +522,12 @@ const styles = StyleSheet.create({
   referenceInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  highlightedReferenceField: {
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    borderRadius: 3,
+    paddingHorizontal: 3,
   },
   referenceInput: {
     color: '#ffffff',

@@ -1,17 +1,25 @@
 import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-export default function QRCodeSection() {
+export default function QRCodeSection({ onPress, editingEnabled = false, disabled = false }) {
   return (
     <View style={styles.container}>
-      <View style={styles.qrBox}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Ticket QR code"
+        accessibilityHint={
+          editingEnabled ? 'Tap to disable ticket editing' : 'Tap to enable ticket editing'
+        }
+        accessibilityState={{ selected: editingEnabled }}
+        disabled={disabled}
+        onPress={onPress}
+        style={styles.qrBox}>
         <Image
           source={require('../../assets/images/qrcode.png')}
           contentFit="contain"
           style={styles.qrImage}
-          accessibilityLabel="Ticket QR code"
         />
-      </View>
+      </Pressable>
     </View>
   );
 }

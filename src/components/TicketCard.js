@@ -1,8 +1,100 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+
+function EditableStation({
+  label,
+  value,
+  onChangeText,
+  onSwapStations,
+  editable,
+  highlighted,
+  style,
+  textStyle,
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const didLongPressRef = useRef(false);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (!editable) {
+      setIsEditing(false);
+    }
+  }, [editable]);
+
+  if (isEditing) {
+    return (
+      <View style={style}>
+        <Text style={styles.label}>{label}</Text>
+        <TextInput
+          ref={inputRef}
+          accessibilityLabel={`${label.toLowerCase()} station`}
+          autoCapitalize="characters"
+          autoFocus
+          editable={editable}
+          returnKeyType="done"
+          selectTextOnFocus
+          style={[
+            styles.value,
+            styles.editableValue,
+            styles.editableInput,
+            highlighted && styles.editableField,
+          ]}
+          underlineColorAndroid="transparent"
+          value={value}
+          onBlur={() => setIsEditing(false)}
+          onChangeText={onChangeText}
+          onSubmitEditing={() => {
+            inputRef.current?.blur();
+          }}
+        />
+      </View>
+    );
+  }
+
+  return (
+    <View style={style}>
+      <Text style={styles.label}>{label}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label.toLowerCase()} station: ${value}`}
+        accessibilityHint="Tap to edit. Long press to swap source and destination."
+        accessibilityState={{ disabled: !editable }}
+        disabled={!editable}
+        onPressIn={() => {
+          didLongPressRef.current = false;
+        }}
+        onLongPress={() => {
+          didLongPressRef.current = true;
+          onSwapStations();
+        }}
+        onPress={() => {
+          if (!didLongPressRef.current) {
+            setIsEditing(true);
+          }
+        }}>
+        <Text
+          style={[
+            styles.value,
+            styles.editableValue,
+            styles.editableInput,
+            textStyle,
+            highlighted && styles.editableField,
+          ]}>
+          {value}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export default function TicketCard({
   ticketData,
+  onChangeField,
+  onSwapStations,
+  editable = true,
+  highlightedFields = {},
+  highlightAccentColor = false,
   accentColor = '#F39C12',
   onColorPress,
 }) {
@@ -21,21 +113,55 @@ export default function TicketCard({
       </View>
 
       <View style={styles.gridContainer}>
-        <View>
-          <Text style={styles.label}>SOURCE</Text>
-          <Text style={styles.value}>{ticketData.source}</Text>
-        </View>
-        <View style={styles.rightAlign}>
-          <Text style={styles.label}>DESTINATION</Text>
-          <Text style={styles.value}>{ticketData.destination}</Text>
-        </View>
+        <EditableStation
+          label="SOURCE"
+          value={ticketData.source}
+          onChangeText={(value) => onChangeField('source', value)}
+          onSwapStations={onSwapStations}
+          editable={editable}
+          highlighted={highlightedFields.source}
+          style={styles.gridItem}
+        />
+        <EditableStation
+          label="DESTINATION"
+          value={ticketData.destination}
+          onChangeText={(value) => onChangeField('destination', value)}
+          onSwapStations={onSwapStations}
+          editable={editable}
+          highlighted={highlightedFields.destination}
+          style={[styles.gridItem, styles.rightAlign]}
+          textStyle={styles.rightAlignedInput}
+        />
       </View>
 
       {/* Details Grid */}
       <View style={styles.gridContainer}>
         <View style={styles.gridItem}>
           <Text style={styles.label}>DISTANCE</Text>
-          <Text style={styles.value}>{ticketData.distance}</Text>
+          <View
+            style={[
+              styles.distanceInputRow,
+              highlightedFields.distance && styles.editableField,
+            ]}>
+            <TextInput
+              accessibilityLabel="Journey distance in kilometers"
+              editable={editable}
+              keyboardType="decimal-pad"
+              returnKeyType="done"
+              selectTextOnFocus
+              style={[
+                styles.value,
+                styles.editableValue,
+                styles.distanceInput,
+              ]}
+              underlineColorAndroid="transparent"
+              value={ticketData.distance}
+              onChangeText={(value) =>
+                onChangeField('distance', value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'))
+              }
+            />
+            <Text style={styles.value}>km</Text>
+          </View>
         </View>
         <View style={[styles.gridItem, styles.rightAlign]}>
           <Text style={[styles.label, styles.leftAlignedGridText]}>PASSENGERS</Text>
@@ -50,7 +176,24 @@ export default function TicketCard({
         </View>
         <View style={[styles.gridItem, styles.rightAlign]}>
           <Text style={[styles.label, styles.leftAlignedGridText]}>TRAIN TYPE</Text>
-          <Text style={[styles.value, styles.leftAlignedGridText]}>{ticketData.trainType}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`Train type: ${ticketData.trainType}. Tap to switch`}
+            accessibilityState={{ disabled: !editable }}
+            activeOpacity={0.75}
+            disabled={!editable}
+            onPress={() =>
+              onChangeField('trainType', ticketData.trainType === 'AC-EMU' ? 'ORDINARY' : 'AC-EMU')
+            }>
+            <Text
+              style={[
+                styles.value,
+                styles.leftAlignedGridText,
+                highlightedFields.trainType && styles.editableField,
+              ]}>
+              {ticketData.trainType}
+            </Text>
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -61,15 +204,51 @@ export default function TicketCard({
         </View>
         <View style={[styles.gridItem, styles.rightAlign]}>
           <Text style={[styles.label, styles.leftAlignedGridText]}>FARE</Text>
-          <Text style={[styles.fareValue, styles.leftAlignedGridText]}>₹{ticketData.fare}</Text>
+          <View
+            style={[
+              styles.fareInputRow,
+              highlightedFields.fare && styles.editableField,
+            ]}>
+            <Text style={styles.fareCurrency}>₹</Text>
+            <TextInput
+              accessibilityLabel="Fare"
+              editable={editable}
+              keyboardType="decimal-pad"
+              returnKeyType="done"
+              selectTextOnFocus
+              style={[
+                styles.fareValue,
+                styles.editableValue,
+                styles.fareInput,
+              ]}
+              underlineColorAndroid="transparent"
+              value={ticketData.fare}
+              onChangeText={(value) => onChangeField('fare', value)}
+            />
+          </View>
         </View>
       </View>
 
       {/* Via Pill Box */}
-      {ticketData.via && (
+      {(ticketData.via || editable) && (
         <View style={styles.viaPill}>
           <Ionicons name="share-social-outline" size={14} color="#64748B" style={styles.viaIcon} />
-          <Text style={styles.viaPillText}>Via: {ticketData.via}</Text>
+          <Text style={styles.viaPillText}>Via:</Text>
+          <TextInput
+            accessibilityLabel="Via route"
+            autoCapitalize="characters"
+            editable={editable}
+            returnKeyType="done"
+            selectTextOnFocus
+            style={[
+              styles.viaPillText,
+              styles.viaInput,
+              highlightedFields.via && styles.editableField,
+            ]}
+            underlineColorAndroid="transparent"
+            value={ticketData.via}
+            onChangeText={(value) => onChangeField('via', value)}
+          />
         </View>
       )}
 
@@ -99,7 +278,11 @@ export default function TicketCard({
       <TouchableOpacity
         activeOpacity={0.8}
         onPress={onColorPress}
-        style={[styles.bottomOrangeStrip, { backgroundColor: accentColor }]}
+        style={[
+          styles.bottomSandwichStrip,
+          { backgroundColor: accentColor },
+          highlightAccentColor && styles.highlightedColorField,
+        ]}
       />
     </View>
   );
@@ -209,10 +392,53 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#333333',
   },
+  editableValue: {
+    minHeight: 20,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+  },
+  editableField: {
+    borderWidth: 1,
+    borderColor: '#2563EB',
+    borderRadius: 3,
+    paddingHorizontal: 3,
+  },
+  highlightedColorField: {
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  editableInput: {
+    width: '100%',
+  },
+  distanceInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  distanceInput: {
+    paddingRight: 4,
+  },
+  rightAlignedInput: {
+    textAlign: 'right',
+  },
   fareValue: {
     fontSize: 15,
     fontWeight: 'bold',
     color: '#333333',
+  },
+  fareInputRow: {
+    flexDirection: 'row',
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  fareCurrency: {
+    color: '#333333',
+    fontSize: 15,
+    fontWeight: 'bold',
+    textAlign: 'right',
+  },
+  fareInput: {
+    textAlign: 'right',
   },
   viaPill: {
     flexDirection: 'row',
@@ -233,6 +459,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     color: '#475569',
+  },
+  viaInput: {
+    flex: 1,
+    minWidth: 40,
+    paddingVertical: 0,
+    paddingHorizontal: 2,
+    marginLeft: 4,
   },
   barcodeStringRow: {
     paddingVertical: 1,
@@ -293,8 +526,8 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontWeight: '300',
   },
-  bottomOrangeStrip: {
-    height: 16,
+  bottomSandwichStrip: {
+    height: 15,
     backgroundColor: '#F39C12',
     marginHorizontal: -16, // expands to full card width
     marginBottom: -1, // expands to full card width
