@@ -10,7 +10,7 @@ export default function DoYouKnowSection() {
       </Text>
       
       <Text style={styles.paragraph}>
-        This ticket is booked on a personal user ID. It's sale/purchase is an offence u/s 143 of the Railways Act, 1989.
+        This ticket is booked on a personal user ID. It&apos;s sale/purchase is an offence u/s 143 of the Railways Act, 1989.
       </Text>
       
       <Text style={styles.paragraph}>

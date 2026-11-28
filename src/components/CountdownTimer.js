@@ -154,12 +154,16 @@ export default function CountdownTimer({
   };
 
   useEffect(() => {
-    setReferenceDigits(String(referenceNumber).replace(/\D/g, ''));
+    if (referenceNumber !== undefined) {
+      queueMicrotask(() => {
+        setReferenceDigits(String(referenceNumber).replace(/\D/g, ''));
+      });
+    }
   }, [referenceNumber]);
 
   useEffect(() => {
     if (!editable) {
-      setIsEditingReference(false);
+      queueMicrotask(() => setIsEditingReference(false));
     }
   }, [editable]);
 

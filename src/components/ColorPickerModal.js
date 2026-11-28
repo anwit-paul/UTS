@@ -83,12 +83,11 @@ export default function ColorPickerModal({ visible, selectedColor, onSelectColor
   const loadPromiseRef = useRef(Promise.resolve({}));
   const writeQueueRef = useRef(Promise.resolve());
 
-  useEffect(() => {
-    if (!visible) {
-      setIsEditingMostUsed(false);
-      setColorsToDelete([]);
-    }
-  }, [visible]);
+  const closeModal = () => {
+    setIsEditingMostUsed(false);
+    setColorsToDelete([]);
+    onClose();
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -161,7 +160,7 @@ export default function ColorPickerModal({ visible, selectedColor, onSelectColor
   const selectColor = (color) => {
     void updateUsageCounts(color);
     onSelectColor(color);
-    onClose();
+    closeModal();
   };
 
   const toggleColorForDeletion = (color) => {
@@ -189,14 +188,14 @@ export default function ColorPickerModal({ visible, selectedColor, onSelectColor
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}>
-      <TouchableWithoutFeedback onPress={onClose}>
+      onRequestClose={closeModal}>
+      <TouchableWithoutFeedback onPress={closeModal}>
         <View style={styles.modalOverlay}>
           <TouchableWithoutFeedback>
             <View style={styles.modalCard}>
               <View style={styles.headerRow}>
                 <Text style={styles.modalTitle}>Choose Accent Color</Text>
-                <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+                <TouchableOpacity onPress={closeModal} style={styles.closeBtn}>
                   <Text style={styles.closeText}>✕</Text>
                 </TouchableOpacity>
               </View>

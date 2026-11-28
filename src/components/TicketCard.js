@@ -18,7 +18,7 @@ function EditableStation({
 
   useEffect(() => {
     if (!editable) {
-      setIsEditing(false);
+      queueMicrotask(() => setIsEditing(false));
     }
   }, [editable]);
 
